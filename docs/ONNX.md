@@ -31,7 +31,7 @@ The requested API version [31] is not available, only API versions [1, 23] are s
 - **Windows**: скачайте `onnxruntime-win-x64-1.32.0.zip`, распакуйте и добавьте
   каталог `lib` в `PATH`.
 
-## Тесты
+## Тесты ранкера
 
 ```bash
 go test ./...                                            # без ONNX (по умолчанию)
@@ -51,8 +51,37 @@ python3 ml/make_test_model.py   # пишет internal/inference/testdata/scorer.
 в этом случае тест печатает, что именно поставить. Чтобы прогнать тесты на
 обученной модели, задайте `OYNEXT_ONNX_MODEL`.
 
+## ASR (распознавание речи)
+
+Контракт шва `internal/speech`: вход `audio` float32 `[1,N]` (PCM 16 kHz),
+выход `logits` float32 `[1,T,V]`, словарь — по одному токену в строке, blank
+под индексом 0. Модель должна содержать фронтенд (mel filterbank) внутри графа.
+
+Артефакты в репозитории:
+
+- `ml/asr/vocab.txt` — стартовый словарь: blank + кириллица (kk/ru, включая
+  ә ғ қ ң ө ұ ү һ і) + несколько `▁`-слов. Генерируется `python3 ml/asr/export_onnx.py`.
+- `internal/speech/testdata/asr.onnx` — детерминированная CTC-заглушка (2 КБ):
+  выдаёт фиксированное выравнивание, которое жадно декодируется в «қазақ».
+  Это **не распознавание речи**, а контрактный тест: WAV → ONNX → CTC → текст.
+  Пересобрать: `python3 ml/asr/make_test_model.py`.
+
+Тесты (не скипаются, если есть `libonnxruntime` 1.32+):
+
+```bash
+CGO_ENABLED=1 go test -tags onnx ./internal/speech/
+```
+
+Они проверяют декодирование WAV 16 кГц и 22.05 кГц, отказ на битом аудио и
+сохранение поведения `503 asr_unavailable` без модели.
+
+Реальное казахское распознавание пока не подключено: нужен файл, обученный по
+инструкции в `ml/asr/export_onnx.py` (fine-tune Whisper на Kazakh Common Voice,
+экспорт в ONNX), затем `OYNEXT_ASR_MODEL` и `OYNEXT_ASR_VOCAB`. Заглушка в
+`testdata` для этого не подходит.
+
 ## CI
 
-`.github/workflows/ci.yml` скачивает ONNX Runtime 1.32.0, прогоняет
-`go test -tags onnx ./internal/inference/` (тесты падают, если путь сломан, а не
-скипаются) и собирает `go build -tags onnx ./...`.
+`.github/workflows/ci.yml` скачивает ONNX Runtime 1.32.0 и прогоняет
+`go test -tags onnx ./internal/inference/ ./internal/speech/` — тесты падают, если
+путь сломан, а не скипаются. Затем собирает `go build -tags onnx ./...`.
