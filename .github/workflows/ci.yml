@@ -12,6 +12,16 @@ jobs:
       - run: go build ./...
       - run: go vet ./...
       - run: go test -count=1 -race ./...
+      - name: install onnxruntime
+        run: |
+          curl -sSL -o /tmp/ort.tgz \
+            https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-linux-x64-1.32.0.tgz
+          tar xzf /tmp/ort.tgz -C /tmp
+      - name: test onnx path (cgo)
+        env:
+          CGO_ENABLED: "1"
+          OYNEXT_ONNXRUNTIME_LIB: /tmp/onnxruntime-linux-x64-1.32.0/lib/libonnxruntime.so.1.32.0
+        run: go test -count=1 -tags onnx ./internal/inference/
       - name: build onnx-tag (cgo)
         env:
           CGO_ENABLED: "1"
