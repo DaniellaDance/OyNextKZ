@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OyNext — редакция панелі</title>
+<style>
+  :root {
+    --sky: #00AFCA;
+    --sky-deep: #0B5F7A;
+    --navy: #062C3A;
+    --gold: #E3B23C;
+    --gold-soft: #F2D28B;
+    --cream: #F7F2E7;
+    --card: #0E3A4A;
+    --card-2: #0A2E3B;
+    --text: #F7F2E7;
+    --muted: #A9C9D3;
+    --border: #1E5A6E;
+    --danger: #FF8A7A;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Tahoma", "Helvetica Neue", Arial, sans-serif;
+    background:
+      radial-gradient(1100px 500px at 85% -10%, rgba(227,178,60,.18) 0%, transparent 60%),
+      radial-gradient(900px 600px at -10% 110%, rgba(0,175,202,.18) 0%, transparent 60%),
+      linear-gradient(180deg, var(--navy) 0%, #041B24 100%);
+    color: var(--text);
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+  }
+  /* Kazakh fretwork band */
+  .band {
+    height: 14px;
+    background:
+      repeating-linear-gradient(90deg,
+        var(--gold) 0 6px, transparent 6px 12px,
+        var(--sky) 12px 18px, transparent 18px 24px);
+    opacity: .85;
+  }
+  .ornament {
+    position: absolute; inset: 0; pointer-events: none; opacity: .07;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g fill='none' stroke='%23E3B23C' stroke-width='1.2'><path d='M60 8 L72 24 L60 40 L48 24 Z'/><path d='M60 80 L72 96 L60 112 L48 96 Z'/><path d='M8 60 L24 72 L40 60 L24 48 Z'/><path d='M80 60 L96 72 L112 60 L96 48 Z'/><circle cx='60' cy='60' r='14'/><path d='M60 46 L60 74 M46 60 L74 60'/></g></svg>");
+    background-size: 120px 120px;
+  }
+  header {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+    padding: 16px 28px;
+    background: rgba(6, 44, 58, .82);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: .4px; }
+  .shanyrak {
+    width: 34px; height: 34px; border-radius: 50%;
+    background:
+      radial-gradient(circle at center, var(--gold) 0 4px, transparent 5px),
+      repeating-conic-gradient(from 0deg, var(--sky) 0 15deg, transparent 15deg 30deg);
+    border: 2px solid var(--gold);
+    box-shadow: 0 0 14px rgba(227,178,60,.45);
+  }
+  .brand small { color: var(--muted); font-weight: 500; display: block; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; align-items: center; }
+  .lang-switch { display: flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .lang-switch button { border: none; border-radius: 0; padding: 6px 12px; background: transparent; color: var(--muted); font-weight: 700; }
+  .lang-switch button.active { background: var(--gold); color: var(--navy); }
+  input, select, button {
+    background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-size: 13px; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--gold); }
+  button { cursor: pointer; font-weight: 600; }
+  button.primary { background: linear-gradient(180deg, var(--sky), var(--sky-deep)); border-color: var(--sky); color: #fff; }
+  button.primary:hover { border-color: var(--gold); }
+  main { padding: 24px 28px 60px; max-width: 1280px; margin: 0 auto; position: relative; z-index: 1; }
+  h2 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: .16em; color: var(--gold-soft);
+    margin: 30px 0 12px; display: flex; align-items: center; gap: 10px;
+  }
+  h2::before, h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--border), transparent); }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  .card {
+    background: linear-gradient(180deg, rgba(14,58,74,.92), rgba(10,46,59,.92));
+    border: 1px solid var(--border); border-radius: 16px; padding: 16px;
+    position: relative; overflow: hidden;
+  }
+  .card::before {
+    content: ""; position: absolute; top: 6px; right: 6px; width: 22px; height: 22px;
+    border-top: 2px solid var(--gold); border-right: 2px solid var(--gold); border-radius: 0 8px 0 0; opacity: .7;
+  }
+  .card::after {
+    content: ""; position: absolute; bottom: 6px; left: 6px; width: 22px; height: 22px;
+    border-bottom: 2px solid var(--gold); border-left: 2px solid var(--gold); border-radius: 0 0 0 8px; opacity: .7;
+  }
+  .kpi { font-size: 30px; font-weight: 800; margin-top: 6px; color: var(--gold-soft); }
+  .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; border: 1px solid var(--border); color: var(--muted); }
+  .pill.kk { color: var(--gold-soft); border-color: #5a4a24; background: rgba(227,178,60,.12); }
+  .pill.ru { color: #9fd0ff; border-color: #26456b; background: rgba(0,175,202,.12); }
+  .pill.en { color: #a6f0c6; border-color: #24513b; background: rgba(166,240,198,.1); }
+  .row { display: grid; gap: 14px; grid-template-columns: 1.4fr 1fr; }
+  @media (max-width: 900px) { .row { grid-template-columns: 1fr; } }
+  .empty, .error { font-size: 13px; padding: 12px 0; }
+  .empty { color: var(--muted); }
+  .error { color: var(--danger); }
+  footer { margin-top: 36px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+  code { background: var(--card-2); padding: 2px 6px; border-radius: 6px; color: var(--gold-soft); }
+</style>
+</head>
+<body>
+<div class="ornament"></div>
+<div class="band"></div>
+<header>
+  <div class="brand">
+    <div class="shanyrak"></div>
+    <div>
+      <div>OyNext</div>
+      <small data-i18n="panel"></small>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="lang-switch">
+      <button data-lang="kk" class="active">Қаз</button>
+      <button data-lang="ru">Рус</button>
+      <button data-lang="en">Eng</button>
+    </div>
+    <input id="token" type="password" data-placeholder="tokenPlaceholder" size="24" />
+    <input id="tenant" type="text" data-placeholder="tenantPlaceholder" size="14" />
+    <select id="lang">
+      <option value="" data-i18n="allLangs"></option>
+      <option value="kk">Қазақша (kk)</option>
+      <option value="ru">Русский (ru)</option>
+      <option value="en">English (en)</option>
+    </select>
+    <input id="from" type="date" />
+    <input id="to" type="date" />
+    <button id="load" class="primary" data-i18n="refresh"></button>
+  </div>
+</header>
+<div class="band"></div>
+
+<main>
+  <div id="status" class="empty" data-i18n="statusHint"></div>
+
+  <section id="kpis" class="grid" hidden></section>
+
+  <div class="row">
+    <section>
+      <h2 data-i18n="topContent"></h2>
+      <div class="card"><table id="top"><thead>
+        <tr>
+          <th data-i18n="colMaterial"></th>
+          <th data-i18n="colLang"></th>
+          <th class="num" data-i18n="colViews"></th>
+          <th class="num" data-i18n="colCompletes"></th>
+          <th class="num" data-i18n="colIndex"></th>
+        </tr>
+      </thead><tbody></tbody></table><div id="top-empty" class="empty" hidden data-i18n="noData"></div></div>
+    </section>
+    <section>
+      <h2 data-i18n="langSlices"></h2>
+      <div class="card"><table id="langs"><thead>
+        <tr>
+          <th data-i18n="colLang"></th>
+          <th class="num" data-i18n="colEvents"></th>
+          <th class="num" data-i18n="colReaders"></th>
+        </tr>
+      </thead><tbody></tbody></table></div>
+    </section>
+  </div>
+
+  <h2 data-i18n="experiments"></h2>
+  <div class="card"><table id="experiments"><thead>
+    <tr>
+      <th data-i18n="colTest"></th>
+      <th data-i18n="colBlock"></th>
+      <th data-i18n="colVariant"></th>
+      <th class="num" data-i18n="colShows"></th>
+      <th class="num" data-i18n="colCtr"></th>
+      <th class="num" data-i18n="colReadRate"></th>
+      <th class="num" data-i18n="colLift"></th>
+      <th class="num" data-i18n="colPValue"></th>
+    </tr>
+  </thead><tbody></tbody></table><div id="exp-empty" class="empty" hidden data-i18n="noExperiments"></div></div>
+
+  <footer data-i18n="footer"></footer>
+</main>
+
+<script>
+(function () {
+  var dict = {
+    kk: {
+      panel: "редакция панелі",
+      tokenPlaceholder: "Аналитик API кілті",
+      tenantPlaceholder: "tenant_id (platform)",
+      allLangs: "Барлық тілдер",
+      refresh: "Жаңарту",
+      statusHint: "Аналитик API кілтін енгізіп, «Жаңарту» батырмасын басыңыз.",
+      topContent: "Үздік материалдар",
+      langSlices: "Тілдік қималар",
+      experiments: "A/B сынақтары",
+      colMaterial: "Материал",
+      colLang: "Тіл",
+      colViews: "Қаралым",
+      colCompletes: "Толық оқу",
+      colIndex: "Индекс",
+      colEvents: "Оқиғалар",
+      colReaders: "Оқырмандар",
+      colTest: "Сынақ",
+      colBlock: "Блок",
+      colVariant: "Нұсқа",
+      colShows: "Көрсетілім",
+      colCtr: "CTR",
+      colReadRate: "Оқылу",
+      colLift: "Өсім",
+      colPValue: "p-мәні",
+      noData: "Бұл кезеңде дерек жоқ.",
+      noExperiments: "Белсенді сынақтар жоқ.",
+      events: "Оқиғалар",
+      readers: "Бірегей оқырмандар",
+      returning: "Қайта оралғандар",
+      perReader: "Оқырманға шаққандағы оқиғалар",
+      active: "Белсенді материалдар",
+      pending: "Тексеру кезегі",
+      footer: "Панель GET /v1/analytics/overview қолданады. Кілт тек осы браузердің localStorage-ында сақталады. Есептер агрегатталған; профильді жою — POST /v1/privacy/delete."
+    },
+    ru: {
+      panel: "панель редакции",
+      tokenPlaceholder: "API-ключ аналитика",
+      tenantPlaceholder: "tenant_id (для platform)",
+      allLangs: "Все языки",
+      refresh: "Обновить",
+      statusHint: "Укажите API-ключ аналитика и нажмите «Обновить».",
+      topContent: "Топ материалов",
+      langSlices: "Языковые срезы",
+      experiments: "A/B-тесты",
+      colMaterial: "Материал",
+      colLang: "Язык",
+      colViews: "Просмотры",
+      colCompletes: "Дочитывания",
+      colIndex: "Индекс",
+      colEvents: "События",
+      colReaders: "Читатели",
+      colTest: "Тест",
+      colBlock: "Блок",
+      colVariant: "Вариант",
+      colShows: "Показы",
+      colCtr: "CTR",
+      colReadRate: "Дочитывания",
+      colLift: "Lift",
+      colPValue: "p-value",
+      noData: "Нет данных за период.",
+      noExperiments: "Активных экспериментов нет.",
+      events: "События",
+      readers: "Уникальные читатели",
+      returning: "Вернувшиеся",
+      perReader: "Событий на читателя",
+      active: "Активных материалов",
+      pending: "В очереди на проверку",
+      footer: "Панель использует GET /v1/analytics/overview. Ключ хранится только в localStorage этого браузера. Отчёты агрегированы; удаление профиля — POST /v1/privacy/delete."
+    },
+    en: {
+      panel: "editorial panel",
+      tokenPlaceholder: "Analyst API key",
+      tenantPlaceholder: "tenant_id (platform)",
+      allLangs: "All languages",
+      refresh: "Refresh",
+      statusHint: "Enter an analyst API key and press Refresh.",
+      topContent: "Top content",
+      langSlices: "Language slices",
+      experiments: "A/B tests",
+      colMaterial: "Content",
+      colLang: "Lang",
+      colViews: "Views",
+      colCompletes: "Completes",
+      colIndex: "Score",
+      colEvents: "Events",
+      colReaders: "Readers",
+      colTest: "Test",
+      colBlock: "Block",
+      colVariant: "Variant",
+      colShows: "Shows",
+      colCtr: "CTR",
+      colReadRate: "Read rate",
+      colLift: "Lift",
+      colPValue: "p-value",
+      noData: "No data for this period.",
+      noExperiments: "No active experiments.",
+      events: "Events",
+      readers: "Unique readers",
+      returning: "Returning readers",
+      perReader: "Events per reader",
+      active: "Active content",
+      pending: "Pending review",
+      footer: "The panel uses GET /v1/analytics/overview. The key is stored only in this browser's localStorage. Reports are aggregated; profile deletion — POST /v1/privacy/delete."
+    }
+  };
+
+  var currentLang = localStorage.getItem("oynext_ui_lang") || "kk";
+  function t(key) { return (dict[currentLang] && dict[currentLang][key]) || key; }
+  function applyI18n() {
+    document.documentElement.lang = currentLang;
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      el.textContent = t(el.getAttribute("data-i18n"));
+    });
+    document.querySelectorAll("[data-placeholder]").forEach(function (el) {
+      el.placeholder = t(el.getAttribute("data-placeholder"));
+    });
+    document.querySelectorAll(".lang-switch button").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-lang") === currentLang);
+    });
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var tokenInput = $("token");
+  tokenInput.value = localStorage.getItem("oynext_token") || "";
+  var today = new Date();
+  var weekAgo = new Date(today.getTime() - 6 * 86400000);
+  $("to").value = today.toISOString().slice(0, 10);
+  $("from").value = weekAgo.toISOString().slice(0, 10);
+
+  function fmt(n) {
+    if (n === undefined || n === null) return "—";
+    return new Intl.NumberFormat(currentLang === "kk" ? "kk-KZ" : (currentLang === "ru" ? "ru-RU" : "en-US")).format(n);
+  }
+  function pct(v) { return (v === undefined || v === null) ? "—" : (v * 100).toFixed(1) + "%"; }
+  function esc(s) {
+    return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function setStatus(text, isError) {
+    var el = $("status");
+    el.textContent = text;
+    el.className = isError ? "error" : "empty";
+    el.hidden = !text;
+  }
+
+  function render(data) {
+    $("kpis").hidden = false;
+    $("kpis").innerHTML = [
+      [t("events"), fmt(data.events), ""],
+      [t("readers"), fmt(data.unique_subjects), ""],
+      [t("returning"), fmt(data.returning_subjects), ""],
+      [t("perReader"), fmt(data.avg_events_per_subject), ""],
+      [t("active"), fmt(data.content_active), "accent"],
+      [t("pending"), fmt(data.content_pending_review), ""]
+    ].map(function (k) {
+      return '<div class="card"><div class="label">' + esc(k[0]) + '</div><div class="kpi">' + k[1] + "</div></div>";
+    }).join("");
+
+    var topBody = $("top").querySelector("tbody");
+    topBody.innerHTML = (data.top_content || []).map(function (c) {
+      return "<tr><td>" + esc(c.title) + (c.topics && c.topics.length ? ' <span class="pill ' + esc(c.lang) + '">' + esc(c.topics[0]) + "</span>" : "") +
+        "</td><td><span class=\"pill " + esc(c.lang) + "\">" + esc(c.lang) + "</span></td>" +
+        '<td class="num">' + fmt(c.views) + '</td><td class="num">' + fmt(c.completes) + '</td><td class="num">' + fmt(c.score) + "</td></tr>";
+    }).join("");
+    $("top-empty").hidden = (data.top_content || []).length > 0;
+
+    var langBody = $("langs").querySelector("tbody");
+    langBody.innerHTML = (data.by_lang || []).map(function (l) {
+      return "<tr><td><span class=\"pill " + esc(l.lang) + "\">" + esc(l.lang) + "</span></td>" +
+        '<td class="num">' + fmt(l.events) + '</td><td class="num">' + fmt(l.subjects) + "</td></tr>";
+    }).join("") || '<tr><td colspan="3" class="empty">' + esc(t("noData")) + "</td></tr>";
+
+    var expBody = $("experiments").querySelector("tbody");
+    var rows = [];
+    (data.experiments || []).forEach(function (e) {
+      (e.variants || []).forEach(function (v) {
+        rows.push("<tr><td>" + esc(e.id) + "</td><td>" + esc(e.block) + "</td><td>" + esc(v.variant) + "</td>" +
+          '<td class="num">' + fmt(v.exposures) + '</td><td class="num">' + pct(v.ctr) + '</td>' +
+          '<td class="num">' + pct(v.read_rate) + '</td><td class="num">' + pct(v.lift_vs_control) + '</td>' +
+          '<td class="num">' + (v.p_value === undefined ? "—" : v.p_value.toFixed(3)) + "</td></tr>");
+      });
+    });
+    expBody.innerHTML = rows.join("");
+    $("exp-empty").hidden = rows.length > 0;
+  }
+
+  function load() {
+    var token = tokenInput.value.trim();
+    if (!token) { setStatus(t("statusHint"), true); return; }
+    localStorage.setItem("oynext_token", token);
+    var params = new URLSearchParams();
+    if ($("lang").value) params.set("lang", $("lang").value);
+    if ($("from").value) params.set("from", $("from").value);
+    if ($("to").value) params.set("to", $("to").value);
+    var tenant = $("tenant").value.trim();
+    if (tenant) params.set("tenant_id", tenant);
+    setStatus("", false);
+    fetch("/v1/analytics/overview?" + params.toString(), {
+      headers: { "Authorization": "Bearer " + token }
+    }).then(function (res) {
+      return res.json().then(function (body) { return { ok: res.ok, status: res.status, body: body }; });
+    }).then(function (out) {
+      if (!out.ok) {
+        setStatus((out.body.message || out.body.code || "error") + " (" + out.status + ")", true);
+        return;
+      }
+      render(out.body);
+    }).catch(function (err) {
+      setStatus("Load failed: " + err.message, true);
+    });
+  }
+
+  document.querySelectorAll(".lang-switch button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      currentLang = b.getAttribute("data-lang");
+      localStorage.setItem("oynext_ui_lang", currentLang);
+      applyI18n();
+    });
+  });
+  $("load").addEventListener("click", load);
+  tokenInput.addEventListener("keydown", function (e) { if (e.key === "Enter") load(); });
+  applyI18n();
+  if (tokenInput.value) load();
+})();
+</script>
+</body>
+</html>
