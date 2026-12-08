@@ -28,12 +28,12 @@ func ParseWAV(data []byte) (Audio, error) {
 		return Audio{}, fmt.Errorf("not a RIFF/WAVE file")
 	}
 	var (
-		audio      Audio
-		bits       int
-		format     uint16
-		dataChunk  []byte
-		sawFmt     bool
-		offset     = 12
+		audio     Audio
+		bits      int
+		format    uint16
+		dataChunk []byte
+		sawFmt    bool
+		offset    = 12
 	)
 	for offset+8 <= len(data) {
 		id := string(data[offset : offset+4])
