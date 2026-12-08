@@ -1,1 +1,1 @@
-/tmp/api_content.txt
+PASTE_FULL_CONTENT_HERE
