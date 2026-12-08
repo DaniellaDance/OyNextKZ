@@ -41,11 +41,11 @@ func DefaultConfig() Config {
 
 // Result is the per-event outcome.
 type Result struct {
-	EventID  string `json:"event_id"`
-	Accepted bool   `json:"accepted"`
-	Duplicate bool  `json:"duplicate"`
-	Antifraud bool  `json:"antifraud_flagged"`
-	Reason   string `json:"reason,omitempty"`
+	EventID   string `json:"event_id"`
+	Accepted  bool   `json:"accepted"`
+	Duplicate bool   `json:"duplicate"`
+	Antifraud bool   `json:"antifraud_flagged"`
+	Reason    string `json:"reason,omitempty"`
 }
 
 // Limiter is an in-memory sliding-window rate limiter per subject. It is
