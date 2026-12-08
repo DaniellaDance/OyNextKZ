@@ -1,5 +1,1 @@
-// Package api exposes the HTTP surface: event collection, recommendations,
-// content ingestion and review, editorial rules, analytics, experiments and
-// privacy controls.
-
-package api
+This is a test of passing a longer string to see if the tool truncates it. This is a test of passing a longer string to see if the tool truncates it. This is a test of passing a longer string to see if the tool truncates it. This is a test of passing a longer string to see if the tool truncates it. This is a test of passing a longer string to see if the tool truncates it.
