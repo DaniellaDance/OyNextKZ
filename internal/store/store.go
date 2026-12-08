@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"github.com/DaniellaDance/OyNextKZ/internal/model"
 )
@@ -129,6 +130,32 @@ func (s *Store) ensure() {
 		}
 		st.Profiles[k] = v
 	}
+}
+
+// Prune drops data older than each tenant's retention window: daily stats and
+// seen-event dedupe entries. Content, profiles and rules are never pruned here;
+// profile deletion is handled by the privacy flow. now is the reference time.
+func (s *Store) Prune(now time.Time) error {
+	return s.Update(func(st *model.State) error {
+		for key, d := range st.Daily {
+			tenant, ok := st.Tenants[d.TenantID]
+			if !ok || tenant.RetentionDays <= 0 {
+				continue
+			}
+			cutoff := now.AddDate(0, 0, -tenant.RetentionDays).Format("2006-01-02")
+			if d.Day < cutoff {
+				delete(st.Daily, key)
+			}
+		}
+		// Prune dedupe entries older than the default window.
+		cutoffNano := now.Add(-6 * time.Hour).UnixNano()
+		for id, at := range st.SeenEvents {
+			if at < cutoffNano {
+				delete(st.SeenEvents, id)
+			}
+		}
+		return nil
+	})
 }
 
 // Path returns the backing file path ("" for in-memory stores).
