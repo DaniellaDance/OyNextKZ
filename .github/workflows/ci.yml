@@ -21,7 +21,7 @@ jobs:
         env:
           CGO_ENABLED: "1"
           OYNEXT_ONNXRUNTIME_LIB: /tmp/onnxruntime-linux-x64-1.32.0/lib/libonnxruntime.so.1.32.0
-        run: go test -count=1 -tags onnx ./internal/inference/
+        run: go test -count=1 -tags onnx ./internal/inference/ ./internal/speech/
       - name: build onnx-tag (cgo)
         env:
           CGO_ENABLED: "1"
