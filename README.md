@@ -32,29 +32,40 @@ go run ./cmd/oynext -addr :8080 -data data/oynext.json
 
 ## ONNX (опционально, build tag `onnx`)
 
-По умолчанию сборка использует только стандартную библиотеку Go (`go build ./...`),
-ONNX-шов отключён и используется эвристический скорер. Чтобы включить ONNX-модель:
-
-1. Установите ONNX Runtime (shared library):
-   - Linux (x86_64): скачайте релиз с https://github.com/microsoft/onnxruntime/releases
-     и положите `libonnxruntime.so*` в `/usr/local/lib` (или укажите путь через
-     `OYNEXT_ONNXRUNTIME_LIB`).
-   - macOS: `brew install onnxruntime`.
-   - Windows: скачайте DLL и добавьте каталог в `PATH`.
-2. Соберите с тегом:
+По умолчанию сервис собирается на стандартной библиотеке и использует
+эвристический скорер. Модель ранкера и ASR работают через ONNX Runtime, если
+собрать бинарник с тегом `onnx`:
 
 ```bash
 CGO_ENABLED=1 go build -tags onnx ./...
 ```
 
-Переменная `OYNEXT_ONNXRUNTIME_LIB` указывает путь к shared library, если она не
-находится в системном пути загрузчика.
+Нужен ONNX Runtime 1.32+; путь к shared library задаёт `OYNEXT_ONNXRUNTIME_LIB`.
+Установка, обучение модели (`ml/train.py`) и контракт ONNX-шва описаны в
+[docs/ONNX.md](docs/ONNX.md).
 
 ## Тесты
 
 ```bash
-go test ./...
+go test ./...        # юнит- и интеграционные тесты без ONNX
+go vet ./...         # статические проверки
+go test -race ./...  # то же с детектором гонок (так гоняет CI)
 ```
+
+`go test ./...` включает интеграционные тесты в `cmd/oynext`: они собирают
+бинарник, поднимают сервер на свободном порту с демо-ключами и проверяют
+`/healthz`, `/readyz`, `/metrics` и `/v1/recommendations`.
+
+ONNX-тесты (`internal/inference`, `internal/speech`) запускают реальный инференс и
+не скипаются, если установлен ONNX Runtime:
+
+```bash
+CGO_ENABLED=1 OYNEXT_ONNXRUNTIME_LIB=/path/libonnxruntime.so.1.32.0 \
+  go test -count=1 -tags onnx ./internal/inference/ ./internal/speech/
+```
+
+Чтобы прогнать их на обученной модели, задайте
+`OYNEXT_ONNX_MODEL=$PWD/ml/models/ranker.onnx`. Подробности: [docs/ONNX.md](docs/ONNX.md).
 
 ## Docker
 
