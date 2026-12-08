@@ -15,10 +15,14 @@ float32 output "output" of shape [N, 1], matching internal/inference.
 
 import argparse
 import json
+import math
 import os
 import random
+from datetime import datetime, timedelta, timezone
 
 import numpy as np
+import onnx
+from onnx import TensorProto, helper, numpy_helper
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import train_test_split
@@ -31,13 +35,45 @@ random.seed(42)
 np.random.seed(42)
 
 
+# Target signal of the synthetic dataset, in FEATURE_NAMES order. It follows
+# the same signs as the Go heuristic, so a correctly trained model must rank a
+# fresh, popular, on-topic candidate above a stale one.
+LABEL_WEIGHTS = [
+    -1.20,  # bias
+    1.60,   # freshness
+    1.40,   # popularity
+    2.00,   # topic_affinity
+    0.50,   # type_affinity
+    0.60,   # content_affinity
+    0.80,   # lang_match
+    0.70,   # is_promoted
+    -0.60,  # seen_recent
+    -0.20,  # age_days_norm
+    0.20,   # views_log
+    0.30,   # reads_log
+    0.30,   # completes_log
+    0.20,   # tenure_events
+]
+
+
 def synthetic_rows(n: int = 4000) -> list[dict]:
+    """Generate a labelled trilingual dataset that is learnable end to end.
+
+    Each row is scored with the feature vector the Go service uses and the
+    fixed LABEL_WEIGHTS above; the label is a Bernoulli draw of that score.
+    """
     topics = ["sport", "politics", "economy", "culture", "technology", "health", "education", "society", "environment"]
     langs = ["kk", "ru", "en"]
+    now = datetime.now(timezone.utc)
     rows = []
     for i in range(n):
         lang = random.choice(langs)
-        promoted = random.random() < 0.08
+        profile = {
+            "topic_affinity": 0.8 if random.random() < 0.35 else 0.1,
+            "type_affinity": random.random(),
+            "content_affinity": random.random(),
+            "event_count": random.randint(0, 40),
+        }
         row = {
             "content_id": f"syn-{i}",
             "type": random.choice(["article", "video", "audio"]),
@@ -47,22 +83,23 @@ def synthetic_rows(n: int = 4000) -> list[dict]:
             "reads": random.randint(0, 120),
             "completes": random.randint(0, 40),
             "clicks": random.randint(0, 60),
-            "published_at": None,
-            "promoted": promoted,
+            # Age is exponential with a one-week mean, so freshness varies.
+            "published_at": (now - timedelta(hours=random.expovariate(1 / 168.0))).isoformat(),
+            "promoted": random.random() < 0.08,
+            "profile": profile,
         }
-        # Label: read probability grows with freshness/popularity/topic match.
-        p = 0.05 + 0.4 * (row["reads"] / 120.0) + (0.2 if promoted else 0.0)
-        p = min(0.95, p)
-        label = 1 if random.random() < p else 0
-        row["label"] = label
-        row["profile"] = {
-            "topic_affinity": 0.8 if random.random() < 0.35 else 0.1,
-            "type_affinity": 0.4,
-            "content_affinity": 0.2,
-            "event_count": random.randint(0, 40),
-        }
-        rows.append(row)
-    return rows
+        feats = build_features(row, lang, promoted=row["promoted"], profile=profile, now=now)
+        rows.append((row, sum(w * f for w, f in zip(LABEL_WEIGHTS, feats))))
+
+    # Centre the target so the label is not almost always 1 (most rows are
+    # popular enough that the raw score saturates the sigmoid).
+    offset = sum(z for _, z in rows) / len(rows)
+    out = []
+    for row, z in rows:
+        p = 1 / (1 + math.exp(-(z - offset) + random.gauss(0, 0.5)))
+        row["label"] = 1 if random.random() < p else 0
+        out.append(row)
+    return out
 
 
 def load_ndjson(path: str) -> list[dict]:
@@ -121,6 +158,24 @@ def main():
     initial_type = [("input", FloatTensorType([None, len(FEATURE_NAMES)]))]
     onnx_model = convert_sklearn(model, initial_types=initial_type, target_opset=15,
                                 options={"zipmap": False})
+    # skl2onnx emits two outputs: "label" and "probabilities" of shape [N, 2].
+    # The Go service expects one score in [0,1] named "output" with shape [N, 1],
+    # so keep only the positive-class column and drop the label output.
+    graph = onnx_model.graph
+    graph.initializer.extend([
+        numpy_helper.from_array(np.array([1], dtype=np.int64), name="class_start"),
+        numpy_helper.from_array(np.array([2], dtype=np.int64), name="class_end"),
+        numpy_helper.from_array(np.array([1], dtype=np.int64), name="class_axis"),
+    ])
+    graph.node.append(helper.make_node(
+        "Slice",
+        ["probabilities", "class_start", "class_end", "class_axis"],
+        ["output"],
+        name="positive_class",
+    ))
+    del graph.output[:]
+    graph.output.append(helper.make_tensor_value_info("output", TensorProto.FLOAT, [None, 1]))
+    onnx.checker.check_model(onnx_model)
     with open(args.out, "wb") as f:
         f.write(onnx_model.SerializeToString())
 

@@ -77,6 +77,7 @@ func TestONNXScorer(t *testing.T) {
 			t.Errorf("score[%d] = %v, want in [0,1]", i, v)
 		}
 	}
+	t.Logf("model %s scored %v (want both in [0,1])", testModelPath(t), out)
 	if out[0] <= out[1] {
 		t.Errorf("fresh/popular candidate scored %v, stale candidate %v; expected the first to rank higher", out[0], out[1])
 	}

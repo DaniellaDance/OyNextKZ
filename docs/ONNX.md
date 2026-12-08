@@ -38,6 +38,29 @@ go test ./...                                            # без ONNX (по у�
 CGO_ENABLED=1 go test -tags onnx ./internal/inference/    # реальный ONNX-инференс
 ```
 
+## Обученная модель ранкера
+
+```bash
+pip install -r ml/requirements.txt
+python3 ml/train.py          # синтетические данные, пишет ml/models/ranker.onnx
+```
+
+`ml/train.py` обучает логистическую регрессию, экспортирует её в ONNX и приводит
+граф к контракту Go-сервиса: выход обрезается до положительного класса и получает
+имя `output` формы `[N,1]` (skl2onnx по умолчанию отдаёт `probabilities [N,2]` и
+`label`). Значения на выходе — сигмоида, то есть вероятность в `[0,1]`. Рядом
+лежит `ml/models/ranker.meta.json` с порядком признаков и AUC.
+
+Чтобы тесты шли на обученной модели, задайте `OYNEXT_ONNX_MODEL`:
+
+```bash
+CGO_ENABLED=1 OYNEXT_ONNXRUNTIME_LIB=/path/libonnxruntime.so.1.32.0 \
+  OYNEXT_ONNX_MODEL=$PWD/ml/models/ranker.onnx \
+  go test -count=1 -v -tags onnx ./internal/inference/
+```
+
+## Тестовая модель
+
 ONNX-тесты больше не скипаются: в `internal/inference/testdata/scorer.onnx` лежит
 маленькая модель (391 байт) с тем же контрактом, что и у обученного ранкера —
 `input [N,14] -> output [N,1]`. Пересобрать её:
