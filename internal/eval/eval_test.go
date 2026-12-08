@@ -6,41 +6,59 @@ import (
 	"time"
 
 	"github.com/DaniellaDance/OyNextKZ/internal/model"
+	"github.com/DaniellaDance/OyNextKZ/internal/recommend"
+	"github.com/DaniellaDance/OyNextKZ/internal/seed"
 	"github.com/DaniellaDance/OyNextKZ/internal/store"
 )
 
-func TestSyntheticEvaluate(t *testing.T) {
-	st, _ := store.Open("")
-	st.Update(func(s *model.State) error {
-		// minimal active content
-		s.Tenants["t"] = model.Tenant{ID: "t", Name: "t"}
-		for i := 0; i < 20; i++ {
-			s.Contents["c"+itoa(i)] = model.Content{ID: "c" + itoa(i), TenantID: "t", Title: "title " + itoa(i), Body: "body " + itoa(i), Lang: "ru", Status: model.StatusActive}
-		}
-		return nil
-	})
-	evs := SyntheticEvents(st.ReadState(), "t", 12, 8, 1, time.Now().UTC())
-	cfg := DefaultConfig()
-	cfg.TenantID = "t"
-	cfg.Candidate = nil
-	rep, err := Evaluate(context.Background(), st.ReadState(), evs, cfg)
+func TestNDCGPerfect(t *testing.T) {
+	truth := map[string]float64{"a": 3, "b": 2}
+	items := []recommend.Item{{ContentID: "a"}, {ContentID: "b"}}
+	got := ndcgAtK(items, truth, 2)
+	if got < 0.999 {
+		t.Fatalf("expected ~1.0, got %f", got)
+	}
+}
+
+func TestNDCGZero(t *testing.T) {
+	truth := map[string]float64{"a": 3}
+	items := []recommend.Item{{ContentID: "x"}, {ContentID: "y"}}
+	got := ndcgAtK(items, truth, 2)
+	if got != 0 {
+		t.Fatalf("expected 0, got %f", got)
+	}
+}
+
+func TestMRR(t *testing.T) {
+	truth := map[string]float64{"b": 1}
+	items := []recommend.Item{{ContentID: "x"}, {ContentID: "b"}}
+	got := mrrAtK(items, truth, 2)
+	if got != 0.5 {
+		t.Fatalf("expected 0.5, got %f", got)
+	}
+}
+
+func TestEvaluateEndToEnd(t *testing.T) {
+	st, err := store.Open("")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rep.Candidate.Subjects == 0 {
-		t.Fatal("no subjects evaluated")
+	if _, err := seed.Ensure(st); err != nil {
+		t.Fatal(err)
 	}
-	if rep.K != 10 {
-		t.Fatalf("k=%d", rep.K)
+	var state *model.State
+	if err := st.Read(func(s *model.State) error { state = s; return nil }); err != nil {
+		t.Fatal(err)
 	}
-}
-
-func (s *store.Store) ReadState() *model.State {
-	var out *model.State
-	s.Read(func(st *model.State) error { out = st; return nil })
-	return out
-}
-
-func itoa(i int) string {
-	return "" + string(rune('0'+i%10)) // crude but fine for tests? 
+	evs := SyntheticEvents(state, seed.TenantID, 10, 8, 7, time.Now().UTC())
+	report, err := Evaluate(context.Background(), state, evs, DefaultConfig())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.Candidate.Subjects == 0 {
+		t.Fatal("expected subjects")
+	}
+	if report.K != 10 {
+		t.Fatalf("k mismatch: %d", report.K)
+	}
 }
