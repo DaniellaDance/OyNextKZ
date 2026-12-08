@@ -11,7 +11,6 @@ ONNX -> CTC -> text path is covered by tests instead of being skipped while a
 real Whisper export is still missing.
 
 Usage:
-    python3 ml/asr/export_onnx.py      # writes ml/asr/vocab.txt
     python3 ml/asr/make_test_model.py  # writes internal/speech/testdata/
 """
 
@@ -27,11 +26,16 @@ from onnx import TensorProto, helper, numpy_helper
 SPELLED_TEXT = "қазақ"
 
 
-def read_vocab(path: str) -> list[str]:
-    with open(path, encoding="utf-8") as f:
-        tokens = [line.rstrip("\n") for line in f]
-    while tokens and tokens[-1].strip() == "":
-        tokens.pop()
+def build_vocab() -> list[str]:
+    """Blank plus the distinct characters of SPELLED_TEXT.
+
+    Kept deliberately tiny: the model's bias tensor is T x V floats, so a
+    minimal vocabulary keeps asr.onnx small and easy to review.
+    """
+    tokens = ["<blank>"]
+    for char in SPELLED_TEXT:
+        if char not in tokens:
+            tokens.append(char)
     return tokens
 
 
@@ -88,12 +92,11 @@ def build(vocab: list[str]) -> onnx.ModelProto:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--vocab", default="ml/asr/vocab.txt")
     ap.add_argument("--out", default="internal/speech/testdata/asr.onnx")
     ap.add_argument("--vocab-out", default="internal/speech/testdata/vocab.txt")
     args = ap.parse_args()
 
-    vocab = read_vocab(args.vocab)
+    vocab = build_vocab()
     model = build(vocab)
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     onnx.save(model, args.out)
