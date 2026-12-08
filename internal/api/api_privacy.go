@@ -4,18 +4,12 @@
 package api
 
 import (
-	"encoding/json"
-	"errors"
-	"io"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/DaniellaDance/OyNextKZ/internal/auth"
 	"github.com/DaniellaDance/OyNextKZ/internal/model"
 	"github.com/DaniellaDance/OyNextKZ/internal/profile"
-	"github.com/DaniellaDance/OyNextKZ/internal/recommend"
-	"github.com/DaniellaDance/OyNextKZ/internal/speech"
 )
 
 type consentRequest struct {
