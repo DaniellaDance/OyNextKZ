@@ -76,7 +76,7 @@ python3 ml/make_test_model.py   # пишет internal/inference/testdata/scorer.
 
 ## ASR (распознавание речи)
 
-Контракт шва `internal/speech`: вход `audio` float32 `[1,N]` (PCM 16 kHz),
+Контракт шва `internal/speech`: вход `audio` float32 `[1,N]` (PCM 16 кГц),
 выход `logits` float32 `[1,T,V]`, словарь — по одному токену в строке, blank
 под индексом 0. Модель должна содержать фронтенд (mel filterbank) внутри графа.
 
@@ -108,3 +108,17 @@ CGO_ENABLED=1 go test -tags onnx ./internal/speech/
 `.github/workflows/ci.yml` скачивает ONNX Runtime 1.32.0 и прогоняет
 `go test -tags onnx ./internal/inference/ ./internal/speech/` — тесты падают, если
 путь сломан, а не скипаются. Затем собирает `go build -tags onnx ./...`.
+
+Отдельная job `ml` на каждом push проверяет сам экспорт: ставит
+`ml/requirements.txt`, запускает `python3 ml/train.py`, проверяет, что
+`ml/models/ranker.onnx` создан, и прогоняет ONNX-тесты ранкера с
+`OYNEXT_ONNX_MODEL=ml/models/ranker.onnx`. Так тесты идут на обученной модели,
+а не на маленькой `testdata/scorer.onnx`. Локально то же самое:
+
+```bash
+pip install -r ml/requirements.txt
+python3 ml/train.py
+CGO_ENABLED=1 OYNEXT_ONNXRUNTIME_LIB=/path/libonnxruntime.so.1.32.0 \
+  OYNEXT_ONNX_MODEL=$PWD/ml/models/ranker.onnx \
+  go test -count=1 -v -tags onnx ./internal/inference/
+```
