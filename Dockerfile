@@ -6,6 +6,7 @@ RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/oynext ./cmd/oynext
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/loadgen ./cmd/loadgen
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/eval ./cmd/eval
 
 FROM alpine:3.20
 RUN adduser -D -u 10001 oynext && mkdir -p /data && chown oynext:oynext /data

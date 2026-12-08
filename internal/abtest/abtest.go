@@ -5,6 +5,7 @@ package abtest
 
 import (
 	"hash/fnv"
+	"math"
 	"sort"
 	"strconv"
 )
@@ -38,6 +39,25 @@ func Assign(subjectID, experimentID string, variants []string, split map[string]
 		}
 	}
 	return last
+}
+
+// Guardrail reports whether the variant is significantly worse than control on
+// the supplied click-through rates (two-proportion z-test, alpha=0.05). A true
+// result means "stop the experiment / roll back the variant".
+func Guardrail(controlClicks, controlExposures, variantClicks, variantExposures int64) bool {
+	if controlExposures == 0 || variantExposures == 0 {
+		return false
+	}
+	p1 := float64(controlClicks) / float64(controlExposures)
+	p2 := float64(variantClicks) / float64(variantExposures)
+	pooled := float64(controlClicks+variantClicks) / float64(controlExposures+variantExposures)
+	se := math.Sqrt(pooled * (1 - pooled) * (1/float64(controlExposures) + 1/float64(variantExposures)))
+	if se == 0 {
+		return false
+	}
+	z := (p2 - p1) / se
+	// one-sided: variant must be worse by >1.645 sigma
+	return z < -1.645
 }
 
 // Bucket maps (subject, experiment) to a stable 0..9999 bucket.
