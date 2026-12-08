@@ -1,1 +1,1 @@
-Hello World
+// Package api exposes the HTTP surface: event collection, recommendations,
