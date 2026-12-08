@@ -17,8 +17,6 @@ import (
 	"github.com/DaniellaDance/OyNextKZ/internal/speech"
 )
 
-// ---------- search and speech ----------
-
 type searchRequest struct {
 	Query string `json:"query"`
 	Lang  string `json:"lang"`
