@@ -1,0 +1,6 @@
+{
+  "input": "audio",
+  "output": "logits",
+  "sample_rate": 16000,
+  "blank_index": 0
+}
