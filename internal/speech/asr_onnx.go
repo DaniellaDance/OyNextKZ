@@ -74,8 +74,8 @@ func (s *onnxASR) Transcribe(_ context.Context, raw []byte, langHint string) (Re
 	}
 	defer func() { _ = input.Destroy() }()
 
-	outputs, err := s.session.Run([]ort.Value{input})
-	if err != nil {
+	outputs := make([]ort.Value, 1)
+	if err := s.session.Run([]ort.Value{input}, outputs); err != nil {
 		return Result{}, fmt.Errorf("run asr: %w", err)
 	}
 	defer func() {
