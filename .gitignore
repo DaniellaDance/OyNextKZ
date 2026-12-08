@@ -1,0 +1,22 @@
+# Build artifacts
+bin/
+*.exe
+*.test
+*.out
+coverage.txt
+
+# Runtime data
+data/
+*.json.bak
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+ml/models/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
