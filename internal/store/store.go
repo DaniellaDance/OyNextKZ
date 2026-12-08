@@ -17,6 +17,21 @@ import (
 	"github.com/DaniellaDance/OyNextKZ/internal/model"
 )
 
+// Backend is the persistence contract of the service.
+//
+// Read runs fn under a read lock; fn must not keep the state pointer after it
+// returns. Update runs fn under a write lock and persists the state before it
+// returns. A backend must make Update atomic: if the save fails, the previous
+// document stays and the error is returned.
+//
+// The JSON document store is the default. A PostgreSQL implementation lives
+// behind the `postgres` build tag (see postgres.go and docs/STORAGE.md).
+type Backend interface {
+	Read(fn func(*model.State) error) error
+	Update(fn func(*model.State) error) error
+	Close() error
+}
+
 // Store is a concurrency-safe JSON document store.
 type Store struct {
 	mu   sync.RWMutex
@@ -68,8 +83,11 @@ func Open(path string) (*Store, error) {
 
 // ensure fills maps that older files or hand-edited JSON may lack, and repairs
 // nil nested maps.
-func (s *Store) ensure() {
-	st := s.st
+func (s *Store) ensure() { ensureState(s.st) }
+
+// ensureState fills maps that older files or hand-edited JSON may lack, and
+// repairs nil nested maps.
+func ensureState(st *model.State) {
 	if st.Version == 0 {
 		st.Version = 1
 	}
@@ -160,6 +178,10 @@ func (s *Store) Prune(now time.Time) error {
 
 // Path returns the backing file path ("" for in-memory stores).
 func (s *Store) Path() string { return s.path }
+
+// Close releases resources. The JSON store keeps no handles, so Close is a
+// no-op that exists to satisfy Backend.
+func (s *Store) Close() error { return nil }
 
 // Read runs fn under a read lock. fn must not retain references to the state.
 func (s *Store) Read(fn func(*model.State) error) error {
