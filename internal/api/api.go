@@ -41,7 +41,7 @@ type Config struct {
 
 // Server wires the store into HTTP handlers.
 type Server struct {
-	st          *store.Store
+	st          store.Backend
 	limiter     *events.Limiter
 	ipLimiters  map[string]*events.Limiter
 	ipMu        sync.Mutex
@@ -54,7 +54,7 @@ type Server struct {
 }
 
 // New builds a server. now is injectable for tests.
-func New(st *store.Store, cfg Config) *Server {
+func New(st store.Backend, cfg Config) *Server {
 	logger := cfg.Logger
 	if logger == nil {
 		logger = slog.Default()

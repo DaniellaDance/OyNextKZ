@@ -28,3 +28,32 @@ jobs:
         env:
           CGO_ENABLED: "1"
         run: go build -tags onnx ./...
+      - name: build postgres-tag
+        run: go build -tags postgres ./...
+
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: oynext
+          POSTGRES_PASSWORD: oynext
+          POSTGRES_DB: oynext_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: store backend tests
+        env:
+          OYNEXT_POSTGRES_DSN: postgres://oynext:oynext@localhost:5432/oynext_test?sslmode=disable
+        run: go test -count=1 -tags postgres ./internal/store/

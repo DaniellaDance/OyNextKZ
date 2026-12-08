@@ -105,7 +105,7 @@ var demoItems = []demoContent{
 }
 
 // Ensure seeds the store only when it has no tenants yet. It is idempotent.
-func Ensure(st *store.Store) (bool, error) {
+func Ensure(st store.Backend) (bool, error) {
 	var empty bool
 	if err := st.Read(func(state *model.State) error {
 		empty = len(state.Tenants) == 0
