@@ -98,19 +98,19 @@ type ExperimentReport struct {
 
 // Overview is the editorial analytics dashboard payload.
 type Overview struct {
-	TenantID          string           `json:"tenant_id"`
-	From              string           `json:"from"`
-	To                string           `json:"to"`
-	Lang              string           `json:"lang,omitempty"`
-	Events            int64            `json:"events"`
-	ByType            map[string]int64 `json:"by_type"`
-	ByLang            []LangStat       `json:"by_lang"`
-	UniqueSubjects    int              `json:"unique_subjects"`
-	ReturningSubjects int              `json:"returning_subjects"`
-	AvgEventsPerUser  float64          `json:"avg_events_per_subject"`
-	TopContent        []ContentStat    `json:"top_content"`
-	ContentActive     int              `json:"content_active"`
-	ContentPending    int              `json:"content_pending_review"`
+	TenantID          string             `json:"tenant_id"`
+	From              string             `json:"from"`
+	To                string             `json:"to"`
+	Lang              string             `json:"lang,omitempty"`
+	Events            int64              `json:"events"`
+	ByType            map[string]int64   `json:"by_type"`
+	ByLang            []LangStat         `json:"by_lang"`
+	UniqueSubjects    int                `json:"unique_subjects"`
+	ReturningSubjects int                `json:"returning_subjects"`
+	AvgEventsPerUser  float64            `json:"avg_events_per_subject"`
+	TopContent        []ContentStat      `json:"top_content"`
+	ContentActive     int                `json:"content_active"`
+	ContentPending    int                `json:"content_pending_review"`
 	Experiments       []ExperimentReport `json:"experiments"`
 }
 
