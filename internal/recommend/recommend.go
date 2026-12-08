@@ -186,6 +186,10 @@ func Generate(ctx context.Context, st *model.State, req Request, now time.Time, 
 		} else {
 			base = 0.60*fresh + 0.40*pop + langBonus
 		}
+		// Cold-start exploration: gently boost items with little engagement so
+		// new content gets a chance to be seen (UCB-style bonus, kept small so
+		// it never overrides editorial rules or personalisation).
+		base += 0.03 * (1 - pop)
 		promoted := false
 		if _, ok := rs.promote[c.ID]; ok {
 			promoted = true
